@@ -1,16 +1,15 @@
 ---
 name: kickoff-brief
 description: >
-  Genera el Kickoff Brief — el documento de transición de Ventas a Operaciones en un proyecto
-  Dynamics 365 / Power Platform de Axxon Consulting, entregado como presentación PowerPoint
-  con el template de marca Axxon 2025. Traduce una propuesta técnico-comercial ya aprobada por
-  el cliente en: Objetivo, Alcance, Estrategia de Implementación, Roles y responsabilidades, y
-  un backlog inicial mapeado a nivel macro contra el Business Process Catalog de Microsoft con
-  peso en puntos. Usar esta skill cuando el usuario pida armar el kickoff brief, el documento
-  de arranque de proyecto, la transición de ventas a delivery, o traducir una propuesta
-  aprobada en un brief para el equipo antes de Sprint 0. No usar para responder un RFP o
-  cotizar licenciamiento (eso es preventa, fuera de este supraagente) ni para el análisis
-  detallado de requerimientos (eso es `d365-requirements-analyst`/`bpc-analyser`, Fase 1).
+  Genera el Kickoff Brief — documento de transición de Ventas a Operaciones en un proyecto
+  Dynamics 365 / Power Platform de Axxon Consulting, como PowerPoint con el template de marca
+  Axxon 2025. Traduce una propuesta técnico-comercial aprobada en: Objetivo, Alcance,
+  Estrategia de Implementación, Roles y responsabilidades, backlog inicial mapeado al Business
+  Process Catalog con peso en puntos, y sesiones de refinamiento previas a Sprint 0. Usar
+  cuando el usuario pida el kickoff brief, el documento de arranque de proyecto, o traducir
+  una propuesta aprobada en un brief para el equipo. No usar para RFP/licenciamiento (preventa,
+  fuera de este supraagente), análisis detallado de requerimientos (`sprint0-analyst`, Fase 1),
+  ni para crear work items en Azure DevOps (`backlog-seeder` — esta skill prepara contenido).
 ---
 
 # Kickoff Brief — Fase 0 · Axxon Dataverse Agent
@@ -88,12 +87,34 @@ que cubre el proyect o, cada uno con:
 Cerrar con el total de puntos y una aclaración explícita: **es de referencia, no un compromiso
 cerrado** — se refina en Fase 1.
 
+### 6. Plan de sesiones de refinamiento
+
+Propuesta de calendario para las sesiones de refinamiento/grooming que preparan el terreno
+para que Sprint 0 arranque con el equipo alineado — **es una propuesta de planificación, no
+reserva nada en ningún calendario ni sistema real**. Por cada sesión propuesta:
+
+- **Objetivo de la sesión** (ej. "Revisar backlog de originación de crédito con el equipo de
+  Sistemas Core del cliente").
+- **Participantes requeridos** (roles, no necesariamente nombres si todavía no están
+  asignados).
+- **Duración estimada.**
+- **Épicas/procesos BPC que cubre** (referenciando la tabla de la Sección 5).
+
+Cantidad de sesiones proporcional al tamaño del backlog — como referencia, 1 sesión de 90
+minutos cubre razonablemente 3-4 épicas del backlog inicial, no más (si el backlog tiene 6
+épicas, proponé 2 sesiones, no una sesión larga).
+
+Si en el momento de generar el documento ya existen Épicas creadas en Azure DevOps (porque se
+corrió `backlog-seeder` antes), referenciá sus IDs en esta sección — si todavía no existen, la
+sección igual se genera con los procesos BPC de la tabla, sin IDs.
+
 ### Handoff a Fase 1 (checklist de cierre)
 
 Un checklist corto (4-6 ítems) de qué tiene que estar listo antes de que el primer chat de
 "Fase 1 - Plan" arranque: documento aceptado por el Product Owner, environment DEV
-aprovisionado, accesos confirmados, primer workshop agendado. Ajustar según el proyecto — no
-es una lista fija.
+aprovisionado, accesos confirmados, primer workshop agendado, **backlog sembrado en Azure
+DevOps** (vía la skill `backlog-seeder` — esta skill no crea los work items, solo prepara el
+contenido que `backlog-seeder` va a usar). Ajustar según el proyecto — no es una lista fija.
 
 ---
 
@@ -128,3 +149,7 @@ Este documento se entrega **siempre** como `.pptx`, con el template de marca Axx
   marcarlos como "a confirmar en Fase 1" si no lo está.
 - No comprometer fechas u horas que no estén en la propuesta aprobada — el peso en puntos es
   relativo, nunca lo traduzcas a horas/fechas sin que el usuario lo pida explícitamente.
+- El plan de sesiones de refinamiento es una **propuesta**, no una reserva real — no creás
+  eventos de calendario ni nada en ningún sistema por generar esta sección. Si el usuario
+  quiere convertirlo en algo real (invitaciones, Iterations en Azure DevOps), es una acción
+  aparte que no cubre esta skill.

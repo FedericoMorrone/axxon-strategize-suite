@@ -1,8 +1,9 @@
 # Mapa de plantilla — Axxon 2025 (`assets/axxon-2025-template.pptx`)
 
-Referencia para armar el Kickoff Brief. Usar `python scripts/thumbnail.py` sobre este archivo
-si hace falta re-confirmar visualmente antes de duplicar — la plantilla tiene 144 slides, este
-mapa cubre solo los que corresponden a este documento.
+Referencia para armar el Kickoff Brief. **Esta plantilla ya viene recortada** a los 10 slides
+que este documento necesita (de las 144 originales) — no hace falta filtrar entre opciones
+irrelevantes. El video de fondo de la portada fue reemplazado por su imagen de poster estática
+(mismo look visual, sin el archivo de video de 75MB).
 
 ## Marca — Axxon 2025 (extraído del theme, no inventar valores)
 
@@ -25,19 +26,20 @@ No usar colores fuera de esta paleta. No usar `#` ni 8 dígitos en pptxgenjs si 
 adicional a mano — al editar XML de la plantilla (que es el método acá, ver abajo) los colores
 ya vienen correctos, no hay que reescribirlos salvo que se pida un acento puntual.
 
-## Mapa de secciones → slide de la plantilla a duplicar
+## Mapa de secciones → slide de la plantilla (ya incluidos, no hay que elegir entre alternativas)
 
-| Sección del Kickoff Brief | Slide fuente | Notas |
+| Sección del Kickoff Brief | Slide | Notas |
 |---|---|---|
-| Portada | `slide3.xml` | Título + subtítulo + "PRESENTACIÓN CORPORATIVA" → reemplazar por "KICKOFF BRIEF" + nombre del proyecto + fecha. Depende de `media1.mp4` (video de fondo) vía `slideLayout2` — **no tocar esa relación**, se degrada la portada si se rompe. |
-| Agenda / índice (opcional) | `slide7.xml` | Usar solo si el documento es largo y conviene un índice — para 7-8 slides no hace falta. |
-| 1. Objetivo | `slide5.xml` o `slide6.xml` (Resumen ejecutivo) | Un párrafo, no bullets — el objetivo es una frase de impacto, no una lista. |
-| 2. Alcance | `slide63.xml` (Tabla comparación) adaptada, o `slide21.xml` (Custom Layout_8, 3 columnas) | Si se necesita in/out of scope como dos bloques, usar 2 columnas de `slide19.xml`/`slide20.xml` en vez de la tabla de comparación (esa es para features vs. planes, no calza semánticamente). |
-| 3. Estrategia de Implementación | `slide87.xml` (Gráfico roadmap, estilo Gantt) | Reemplazar los "Item N" por los sprints/hitos reales. Si no hace falta el detalle de Gantt, `slide34.xml`-`slide36.xml` (Línea de tiempo) son una alternativa más simple. |
-| 4. Roles y responsabilidades | `slide92.xml`–`slide96.xml` (organigrama) si el equipo tiene jerarquía clara; si es una lista plana, `slide46.xml`–`slide53.xml` (layout "team", nombre+rol) es más simple y evita inventar una jerarquía que no existe. | **Elegir según el caso real** — no forzar un organigrama si el equipo del proyecto no tiene esa estructura. |
-| 5. Backlog inicial mapeado al BPC | `slide60.xml` (Tabla reporte, con columnas de peso/valor) o `slide54.xml`–`slide59.xml` (Table Design, elegir el color de acento que no se repita con otra slide del mismo deck) | Columnas: Proceso BPC, Enfoque, Peso (puntos). Si son más de ~8 filas, partir en dos slides en vez de achicar la fuente. |
-| Handoff / checklist de cierre | `slide88.xml` o `slide89.xml` (Gráfico to do list) | Encaja bien con el checklist de "Handoff a Fase 1" — ya trae formato de lista con barras de progreso, usar checkmarks en vez de porcentaje si no aplica cuantificar. |
-| Cierre | `slide143.xml` ("gracias") | Última slide, sin contenido adicional. |
+| Portada | `slide3.xml` | Título + subtítulo + "PRESENTACIÓN CORPORATIVA" → reemplazar por "KICKOFF BRIEF" + nombre del proyecto + fecha. El fondo es una imagen estática (globo), no video — se puede editar/duplicar sin restricciones especiales. |
+| Agenda / índice (opcional) | `slide7.xml` | Usar solo si el documento es largo y conviene un índice — para 7-8 slides no hace falta, se puede omitir. |
+| 1. Objetivo | `slide6.xml` (Resumen ejecutivo) | Un párrafo, no bullets — el objetivo es una frase de impacto, no una lista. |
+| 2. Alcance | `slide20.xml` (Custom Layout_7, 2 columnas) | Columna izquierda = Incluido, columna derecha = Explícitamente fuera de alcance. |
+| 3. Estrategia de Implementación | `slide87.xml` (Gráfico roadmap, estilo Gantt) | Reemplazar los "Item N" por los sprints/hitos reales. |
+| 4. Roles y responsabilidades | `slide96.xml` (organigrama) o `slide46.xml` (lista plana "team", nombre+rol) | **Elegir según el caso real**: usar el organigrama si el equipo tiene jerarquía clara, la lista plana si no — no forzar una jerarquía que no existe. `slide46.xml` acepta hasta 5 personas; si el equipo real tiene menos, borrar el grupo completo (línea + nombre + rol) de los sobrantes. |
+| 5. Backlog inicial mapeado al BPC | `slide60.xml` (Tabla reporte) | Columnas: Proceso BPC, Enfoque, Peso (puntos). Si son más de ~8 filas, partir en dos slides en vez de achicar la fuente. |
+| 6. Plan de sesiones de refinamiento | `slide88.xml` (Gráfico to do list) — **duplicar una segunda vez**, no reusar la misma instancia que el checklist de Handoff | Una fila por sesión propuesta: objetivo, participantes, duración, épicas que cubre. No confundir con el checklist de Handoff — son dos slides distintas aunque compartan layout. |
+| Handoff / checklist de cierre | `slide88.xml` (Gráfico to do list) | Encaja con el checklist de "Handoff a Fase 1" — reemplazar el % de cumplimiento por un check/pendiente si no aplica cuantificar. |
+| Cierre | `slide143.xml` ("gracias") | Última slide, sin contenido adicional. Fondo estático, mismo caso que la portada. |
 
 ## Reglas al duplicar y editar
 
@@ -51,5 +53,5 @@ ya vienen correctos, no hay que reescribirlos salvo que se pida un acento puntua
 - Verificar con `markitdown` al final que no quede texto de placeholder ("Item 1", "Nombre y
   Apellido", "Aquí va el texto...") sin reemplazar.
 - Correr `scripts/office/validate.py output.pptx --original assets/axxon-2025-template.pptx`
-  — el `--original` es obligatorio acá porque la plantilla es grande y puede tener sus propias
-  advertencias de schema que no hay que confundir con errores propios.
+  — el `--original` es buena práctica igual, por si la plantilla tiene alguna advertencia de
+  schema propia que no hay que confundir con un error introducido acá.
