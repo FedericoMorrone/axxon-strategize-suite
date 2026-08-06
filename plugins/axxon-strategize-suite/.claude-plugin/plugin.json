@@ -1,0 +1,9 @@
+{
+  "name": "axxon-strategize-suite",
+  "displayName": "Axxon Strategize Suite",
+  "version": "0.1.0",
+  "description": "Skill de Fase 0 de Axxon Consulting: genera el Kickoff Brief, el documento de transicion de Ventas a Operaciones para proyectos Dynamics 365 / Power Platform, como PowerPoint con el template de marca Axxon 2025.",
+  "author": { "name": "Axxon Consulting" },
+  "license": "UNLICENSED",
+  "keywords": ["kickoff", "handoff", "fase-0", "pptx", "d365", "power-platform", "axxon"]
+}

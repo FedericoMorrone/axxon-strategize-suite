@@ -1,0 +1,13 @@
+{
+  "name": "axxon-strategize-suite-marketplace",
+  "owner": { "name": "Axxon Consulting" },
+  "plugins": [
+    {
+      "name": "axxon-strategize-suite",
+      "description": "Fase 0 de Axxon Consulting: Kickoff Brief (handoff Ventas -> Operaciones) como PowerPoint con el template de marca Axxon 2025.",
+      "source": "./plugins/axxon-strategize-suite",
+      "version": "0.1.0",
+      "author": { "name": "Axxon Consulting" }
+    }
+  ]
+}
