@@ -126,15 +126,19 @@ def derive_candidate_stories(proceso_bpc: str, enfoque: str, peso: int) -> list[
     return stories
 
 
-def build_epic_fields(proceso_bpc: str, enfoque: str) -> dict:
+def build_epic_fields(proceso_bpc: str, enfoque: str, peso: int) -> dict:
     return {
         "Title": proceso_bpc,
         "Description": (
             f"Generado automáticamente en Fase 0 (Kickoff Brief) a partir del backlog inicial "
             f"mapeado al Business Process Catalog. Enfoque propuesto: {enfoque}. "
+            f"Peso original de Fase 0: {peso} puntos (referencia para recalibración de "
+            f"esfuerzo al cierre de Fase 1 — no editar este número, es la línea base). "
             f"Se refina en Fase 1 (Sprint 0)."
         ),
-        "Tags": enfoque,
+        # "fase0-peso-{n}" queda como tag parseable — la Description es para lectura humana,
+        # el tag es lo que lee la skill de recalibración de esfuerzo sin tener que parsear texto libre.
+        "Tags": f"{enfoque}; fase0-peso-{peso}",
     }
 
 
@@ -172,7 +176,7 @@ def seed(client: AdoClient, backlog: list[dict], dry_run: bool) -> list[dict]:
             continue
 
         try:
-            epic = client.create_work_item("Epic", build_epic_fields(proceso, enfoque))
+            epic = client.create_work_item("Epic", build_epic_fields(proceso, enfoque, peso))
             story_ids = []
             for story in candidate_stories:
                 story_wi = client.create_work_item(
