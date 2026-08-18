@@ -42,3 +42,16 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
 - Corregido un bug encontrado al testear: el split por "+" rompía enfoques con paréntesis (ej.
   "Configuración (Business Rules + Power Automate)" generaba un componente inválido). Ahora
   el split respeta paréntesis como un bloque atómico.
+
+## v0.4.0 (2026-08-18)
+
+- **`backlog-seeder` migrada al servidor MCP oficial de Azure DevOps** (piloto de ADR-001 en
+  `axxon-ado-connector`) — ya no habla HTTP directo vía `ado_client.py`.
+- `scripts/seed_backlog.py` reemplazado por `scripts/plan_backlog.py`: mismo cálculo (Fibonacci,
+  descomposición de Enfoque), pero ya no toca la red — devuelve un plan JSON con los payloads
+  exactos (`fields[]`) para que Claude llame directo a `wit_work_item_write`/
+  `wit_work_item_link_write` del servidor MCP.
+- `scripts/ado_client.py` eliminado de esta skill — ya no hace falta vendorizarlo acá.
+- Documentado el motivo técnico real (verificado contra el código fuente del servidor) de
+  usar `create` + `link` en vez de `add_child`: `add_child` no permite setear Tags ni
+  StoryPoints al crear.
