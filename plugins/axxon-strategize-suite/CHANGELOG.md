@@ -1,47 +1,22 @@
 # Changelog — Axxon Strategize Suite
 
-## v0.1.0 (2026-08-06)
+## v0.5.0 (2026-08-24)
 
-Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación con el arquitecto
-(no convertida de contenido preexistente, a diferencia de Sprint0/Delivery Suite).
-
-- 5 secciones definidas: Objetivo, Alcance, Estrategia de Implementación, Roles y
-  responsabilidades, Backlog inicial mapeado al BPC (macro, con peso en puntos Fibonacci).
-- Entrega siempre como `.pptx` con el template de marca Axxon 2025 (incluido como asset).
-- `references/template-slide-map.md` documenta qué slide de la plantilla usar para cada
-  sección, la paleta oficial extraída del theme, y las reglas de edición.
-- Excluye deliberadamente RFP/licenciamiento/estimación comercial — eso es preventa, fuera del
-  alcance de Axxon Dataverse Agent (ver ADR-004).
-
-## v0.1.1 (2026-08-06)
-
-- Recortada la plantilla de 144 a 10 slides (solo las que este documento usa).
-- Eliminado definitivamente el video de fondo de la portada/cierre (`media1.mp4`, 75MB) —
-  reemplazado por su imagen de poster estática, mismo resultado visual.
-- Asset resultante: 79MB → 5.1MB.
-- Actualizado `references/template-slide-map.md` con la selección final por sección (ya no
-  quedan alternativas a elegir, salvo Roles: organigrama vs. lista plana, según el caso real).
-
-## v0.2.0 (2026-08-06)
-
-- Nueva skill `backlog-seeder`: crea Épicas + 1 User Story placeholder por Épica en Azure
-  DevOps, a partir del backlog del Kickoff Brief (1 Épica por proceso BPC, granularidad
-  decidida explícitamente — sin desglose fino, eso es Fase 1).
-- Vendorizado `ado_client.py` desde el nuevo repo canónico `axxon-ado-connector` — construido
-  como consecuencia directa de esta skill (sería la 3ra copia divergente si no se compartía).
-- `kickoff-brief` extendida con una 6ta sección: Plan de sesiones de refinamiento (propuesta
-  de calendario previo a Sprint 0 — no reserva nada real, no toca ADO ni calendarios).
-
-## v0.3.0 (2026-08-06)
-
-- `backlog-seeder` cambia de granularidad: de 1 Story placeholder genérica por Épica, a **2-3
-  Stories candidatas por Épica**, derivadas de descomponer el campo Enfoque (ej.
-  "Configuración + Customización" → 2 candidatas). Peso repartido en escala Fibonacci.
-- Sigue sin ser trabajo de Fase 1: sin criterios de aceptación, sin trazabilidad a fuente, sin
-  desglose en tasks — solo una descomposición más útil que una sola línea genérica.
-- Corregido un bug encontrado al testear: el split por "+" rompía enfoques con paréntesis (ej.
-  "Configuración (Business Rules + Power Automate)" generaba un componente inválido). Ahora
-  el split respeta paréntesis como un bloque atómico.
+- **`kickoff-brief` migrada de PowerPoint a HTML.** El flujo anterior (manipular el template
+  real: unzip → editar XML slide por slide → rezipear → validar) tomaba ~85 pasos — el
+  problema real que motivó el cambio: es el primer documento que ve un consultor nuevo usando
+  el agente, y ese primer contacto era el más pesado de todo el ecosistema.
+- Nuevo `scripts/build_kickoff_brief_html.py` reemplaza el flujo de plantilla `.pptx` — un
+  solo script, sin manipulación de OOXML, misma marca Axxon 2025 (Bebas Neue + Segoe UI,
+  `#000FC4`/`#002060`) que ya usan `fdd-builder`/`blueprint-builder`/`effort-recalibration`
+  en `axxon-sprint0-suite`.
+- Las 6 secciones + handoff se mantienen sin cambios de contenido (Objetivo, Alcance,
+  Estrategia, Roles, Backlog BPC con total automático, Plan de refinamiento, Checklist de
+  handoff) — solo cambió el formato de salida, no la metodología.
+- `assets/axxon-2025-template.pptx` y `references/template-slide-map.md` quedan como
+  referencia de diseño (paleta, tipografía) — ya no se usan para generar.
+- Probado end-to-end con un caso simulado realista (Customer Service Transformation, 3
+  procesos BPC, 2 sesiones de refinamiento) — verificado visualmente antes de pushear.
 
 ## v0.4.0 (2026-08-18)
 
@@ -55,3 +30,46 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
 - Documentado el motivo técnico real (verificado contra el código fuente del servidor) de
   usar `create` + `link` en vez de `add_child`: `add_child` no permite setear Tags ni
   StoryPoints al crear.
+
+## v0.3.0 (2026-08-06)
+
+- `backlog-seeder` cambia de granularidad: de 1 Story placeholder genérica por Épica, a **2-3
+  Stories candidatas por Épica**, derivadas de descomponer el campo Enfoque (ej.
+  "Configuración + Customización" → 2 candidatas). Peso repartido en escala Fibonacci.
+- Sigue sin ser trabajo de Fase 1: sin criterios de aceptación, sin trazabilidad a fuente, sin
+  desglose en tasks — solo una descomposición más útil que una sola línea genérica.
+- Corregido un bug encontrado al testear: el split por "+" rompía enfoques con paréntesis (ej.
+  "Configuración (Business Rules + Power Automate)" generaba un componente inválido). Ahora
+  el split respeta paréntesis como un bloque atómico.
+
+## v0.2.0 (2026-08-06)
+
+- Nueva skill `backlog-seeder`: crea Épicas + 1 User Story placeholder por Épica en Azure
+  DevOps, a partir del backlog del Kickoff Brief (1 Épica por proceso BPC, granularidad
+  decidida explícitamente — sin desglose fino, eso es Fase 1).
+- Vendorizado `ado_client.py` desde el nuevo repo canónico `axxon-ado-connector` — construido
+  como consecuencia directa de esta skill (sería la 3ra copia divergente si no se compartía).
+- `kickoff-brief` extendida con una 6ta sección: Plan de sesiones de refinamiento (propuesta
+  de calendario previo a Sprint 0 — no reserva nada real, no toca ADO ni calendarios).
+
+## v0.1.1 (2026-08-06)
+
+- Recortada la plantilla de 144 a 10 slides (solo las que este documento usa).
+- Eliminado definitivamente el video de fondo de la portada/cierre (`media1.mp4`, 75MB) —
+  reemplazado por su imagen de poster estática, mismo resultado visual.
+- Asset resultante: 79MB → 5.1MB.
+- Actualizado `references/template-slide-map.md` con la selección final por sección (ya no
+  quedan alternativas a elegir, salvo Roles: organigrama vs. lista plana, según el caso real).
+
+## v0.1.0 (2026-08-06)
+
+Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación con el arquitecto
+(no convertida de contenido preexistente, a diferencia de Sprint0/Delivery Suite).
+
+- 5 secciones definidas: Objetivo, Alcance, Estrategia de Implementación, Roles y
+  responsabilidades, Backlog inicial mapeado al BPC (macro, con peso en puntos Fibonacci).
+- Entrega siempre como `.pptx` con el template de marca Axxon 2025 (incluido como asset).
+- `references/template-slide-map.md` documenta qué slide de la plantilla usar para cada
+  sección, la paleta oficial extraída del theme, y las reglas de edición.
+- Excluye deliberadamente RFP/licenciamiento/estimación comercial — eso es preventa, fuera del
+  alcance de Axxon Dataverse Agent (ver ADR-004).
