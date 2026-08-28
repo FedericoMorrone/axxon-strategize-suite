@@ -2,7 +2,7 @@
 name: kickoff-brief
 description: >
   Genera el Kickoff Brief — documento de transición de Ventas a Operaciones en un proyecto
-  Dynamics 365 / Power Platform de Axxon Consulting, como PowerPoint con el template de marca
+  Dynamics 365 / Power Platform de Axxon Consulting, como HTML autocontenido con la marca
   Axxon 2025. Traduce una propuesta técnico-comercial aprobada en: Objetivo, Alcance,
   Estrategia de Implementación, Roles y responsabilidades, backlog inicial mapeado al Business
   Process Catalog con peso en puntos, y sesiones de refinamiento previas a Sprint 0. Usar
@@ -18,6 +18,14 @@ Generás el documento que marca la transición formal entre **Ventas** (propuest
 por el cliente) y **Operaciones** (arranque de Sprint 0 / Fase 1 · Plan). No es un documento
 de venta — es un documento operativo, para que el equipo de delivery empiece a trabajar sin
 tener que releer la propuesta comercial completa.
+
+> **Cambio de formato**: versiones anteriores de esta skill generaban `.pptx`, manipulando el
+> template real de Axxon (unzip → editar XML slide por slide → rezipear → validar) — un flujo
+> de ~85 pasos, demasiado pesado para ser el primer documento que ve un consultor nuevo usando
+> el agente. El output actual siempre es **HTML**, vía `scripts/build_kickoff_brief_html.py` —
+> un solo script, sin manipulación de OOXML. El template `.pptx` original
+> (`assets/axxon-2025-template.pptx`) y su mapa de slides (`references/template-slide-map.md`)
+> quedan como referencia de diseño, ya no se usan para generar.
 
 ---
 
@@ -41,7 +49,7 @@ secciones con supuestos no confirmados por el usuario.
 
 ---
 
-## Las 5 secciones (contenido)
+## Las 6 secciones + handoff (contenido)
 
 ### 1. Objetivo
 
@@ -74,7 +82,7 @@ en vez de inventar un nombre o dejarlo en blanco sin explicación.
 ### 5. Backlog inicial mapeado al BPC (macro)
 
 Lista de **procesos** (no requerimientos atómicos) del Business Process Catalog de Microsoft
-que cubre el proyect o, cada uno con:
+que cubre el proyecto, cada uno con:
 - **Proceso BPC** — nivel macro (ej. "10.15 · Manage loan origination"), no un ID de nivel 5.
   Si no tenés certeza del código exacto, usar la skill `bpc-analyser` (si está disponible en
   la sesión) para confirmarlo — no inventar códigos de proceso.
@@ -84,8 +92,8 @@ que cubre el proyect o, cada uno con:
   de tamaño relativo para que `sprint0-analyst` arme el primer sprint plan, no un compromiso
   de alcance ni una estimación de esfuerzo.
 
-Cerrar con el total de puntos y una aclaración explícita: **es de referencia, no un compromiso
-cerrado** — se refina en Fase 1.
+El HTML muestra el total automáticamente, con la aclaración explícita ya embebida en el
+diseño: **es de referencia, no un compromiso cerrado** — se refina en Fase 1.
 
 ### 6. Plan de sesiones de refinamiento
 
@@ -111,33 +119,41 @@ sección igual se genera con los procesos BPC de la tabla, sin IDs.
 ### Handoff a Fase 1 (checklist de cierre)
 
 Un checklist corto (4-6 ítems) de qué tiene que estar listo antes de que el primer chat de
-"Fase 1 - Plan" arranque: documento aceptado por el Product Owner, environment DEV
-aprovisionado, accesos confirmados, primer workshop agendado, **backlog sembrado en Azure
+"{Proyecto} - Fase 1 - Plan" arranque: documento aceptado por el Product Owner, environment
+DEV aprovisionado, accesos confirmados, primer workshop agendado, **backlog sembrado en Azure
 DevOps** (vía la skill `backlog-seeder` — esta skill no crea los work items, solo prepara el
 contenido que `backlog-seeder` va a usar). Ajustar según el proyecto — no es una lista fija.
 
 ---
 
-## Generación del PowerPoint
+## Generación del HTML
 
-Este documento se entrega **siempre** como `.pptx`, con el template de marca Axxon 2025
-(`assets/axxon-2025-template.pptx`, incluido en esta skill). Antes de generar:
+1. Armá el diccionario de datos siguiendo la estructura documentada en el docstring de
+   `scripts/build_kickoff_brief_html.py` — campos obligatorios: `proyecto`, `cliente`. Todo lo
+   demás es opcional y se marca `[Pendiente de confirmar con el cliente]` si falta.
+2. Llamá `render_kickoff_brief(data)` y `save(html, "outputs/Kickoff-Brief-{proyecto}.html")`.
+3. Si el backlog BPC tiene más de ~10 procesos, considerá si tiene sentido dividirlo
+   conceptualmente en el texto (ej. por área funcional) — el HTML no tiene el límite físico de
+   una slide, pero una tabla de 30 filas sigue siendo difícil de leer.
+4. Compartí el archivo con `present_files` — es el output final.
 
-1. Leer `references/template-slide-map.md` — tiene el mapeo exacto de qué slide de la
-   plantilla corresponde a cada sección, la paleta de colores oficial, y las reglas de edición.
-2. Seguir el flujo de **plantilla existente** de la skill `pptx` (unzip → duplicar slides con
-   `add_slide.py` → editar XML → zip → `validate.py --original`) — **no** generar desde cero
-   con `pptxgenjs`. Este documento tiene que verse igual a los demás decks de Axxon, no a un
-   diseño nuevo.
-3. Elegir el layout de Roles (organigrama vs. lista plana) según la estructura real del
-   proyecto — no forzar un organigrama si el equipo no tiene esa jerarquía (ver el mapa de
-   referencia).
-4. Si el backlog BPC tiene más de ~8 procesos, partirlo en dos slides en vez de reducir la
-   fuente por debajo de lo legible.
-5. Correr el QA completo de la skill `pptx` (content QA con `markitdown` + grep de
-   placeholders, file QA con `validate.py --original`, visual QA convirtiendo a imágenes) antes
-   de entregar — este documento lo ve el sponsor del cliente, no hay margen para texto de
-   ejemplo sin reemplazar.
+```python
+import sys
+sys.path.insert(0, "scripts")
+from build_kickoff_brief_html import render_kickoff_brief, save
+
+data = {
+    "proyecto": "...", "cliente": "...", "sponsor": "...", "fecha_aprobacion": "...",
+    "objetivo": "...",
+    "alcance": {"incluido": [...], "fuera": [...]},
+    "estrategia": {"metodologia": "...", "ambientes": "...", "duracion": "...", "hitos_criticos": "..."},
+    "roles": [{"nombre": "...", "rol": "...", "lado": "Axxon|Cliente", "responsabilidad": "..."}],
+    "backlog": [{"proceso_bpc": "...", "enfoque": "...", "peso": 8}],
+    "sesiones_refinamiento": [{"objetivo": "...", "participantes": "...", "duracion": "90 minutos", "epicas": "..."}],
+    "handoff_checklist": [...],  # opcional, tiene un default razonable
+}
+save(render_kickoff_brief(data), "outputs/Kickoff-Brief-ClienteX.html")
+```
 
 ## Restricciones
 
@@ -150,6 +166,7 @@ Este documento se entrega **siempre** como `.pptx`, con el template de marca Axx
 - No comprometer fechas u horas que no estén en la propuesta aprobada — el peso en puntos es
   relativo, nunca lo traduzcas a horas/fechas sin que el usuario lo pida explícitamente.
 - El plan de sesiones de refinamiento es una **propuesta**, no una reserva real — no creás
-  eventos de calendario ni nada en ningún sistema por generar esta sección. Si el usuario
-  quiere convertirlo en algo real (invitaciones, Iterations en Azure DevOps), es una acción
-  aparte que no cubre esta skill.
+  eventos de calendario ni nada en ningún sistema por generar esta sección.
+- No generar el documento sin `proyecto` y `cliente` — son obligatorios.
+- No inventar contenido de ninguna sección — todo lo que no venga confirmado por el usuario se
+  marca `[Pendiente de confirmar con el cliente]`, nunca se completa a criterio propio.
