@@ -73,3 +73,19 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
   sección, la paleta oficial extraída del theme, y las reglas de edición.
 - Excluye deliberadamente RFP/licenciamiento/estimación comercial — eso es preventa, fuera del
   alcance de Axxon Dataverse Agent (ver ADR-004).
+
+## v0.6.0 (2026-11-04)
+
+- **Process template (hallazgo H-10):** se elimina el supuesto Agile (`User Story` +
+  `StoryPoints`). Ver contrato ADO §9 (`axxon-dataverse-agent/docs/ado-contract.md`).
+  - `plan_backlog.py`: `--process` obligatorio (o `ADO_PROCESS`); el tipo de requerimiento
+    candidato y el campo de esfuerzo salen de `process_map.py` (vendorizado).
+  - `backlog-seeder`: confirma el proceso antes de planificar; avisa si el backlog de
+    Épicas está oculto en el equipo (hallazgo H-14).
+- **Descripciones de skills acortadas (hallazgo H-02):** Claude Code carga en cada turno un
+  listado de skills con presupuesto de caracteres (~1% del contexto) y, si se excede,
+  descarta las descripciones de las skills menos usadas — verificado en la documentación
+  oficial y en una sesión real, donde las skills de este paquete aparecían sin descripción
+  (afecta la activación automática). Se reescribieron a < 300 caracteres, caso de uso
+  principal primero, en bloque YAML `>-`. Total de las 35 skills axxon: 26.540 → ~6.400
+  caracteres.

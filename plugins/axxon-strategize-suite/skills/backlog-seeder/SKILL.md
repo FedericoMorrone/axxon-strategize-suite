@@ -1,16 +1,8 @@
 ---
 name: backlog-seeder
-description: >
-  Crea en Azure DevOps las Épicas y User Stories candidatas iniciales de un proyecto Dynamics
-  365 / Power Platform, a partir del backlog inicial mapeado al Business Process Catalog que
-  produce la skill kickoff-brief (Fase 0), vía el servidor MCP oficial de Azure DevOps
-  (microsoft/azure-devops-mcp). Una Épica por proceso BPC, con 2-3 User Stories candidatas por
-  Épica (derivadas del Enfoque, peso repartido en escala Fibonacci) — el desglose fino,
-  criterios de aceptación, y trazabilidad a fuente quedan para Fase 1. Usar esta skill cuando
-  el usuario pida sembrar el backlog en Azure DevOps, crear las épicas/historias iniciales, o
-  preparar el DevOps antes de Sprint 0. No usar para desglosar una User Story en tasks (eso es
-  `ado-us-planner`, Fase 2) ni para generar el contenido del backlog en sí (eso es
-  `kickoff-brief` — esta skill lo consume, no lo genera).
+description: >-
+  Siembra en Azure DevOps las Épicas y requerimientos candidatos de Fase 0 a partir del
+  backlog del Kickoff Brief, vía el MCP oficial y con confirmación previa.
 model: sonnet
 ---
 
@@ -56,12 +48,20 @@ prerequisitos, no intentes emular la llamada con otra cosa.
 
 ## Flujo
 
-1. Confirmá con el usuario la organización/Project de Azure DevOps destino.
+1. Confirmá con el usuario la organización/Project de Azure DevOps destino **y su process
+   template** (Agile, Scrum, Basic o CMMI — ADO → Project settings → Process; contrato ADO
+   §9). No asumas Agile: define el tipo de requerimiento candidato (User Story / Product
+   Backlog Item / Issue / Requirement) y el campo de esfuerzo (StoryPoints / Effort / Size).
 2. Armá el JSON de input (`proceso_bpc`, `enfoque`, `peso` por fila de la tabla) y corré:
 
    ```bash
-   python scripts/plan_backlog.py --backlog-json backlog.json
+   python scripts/plan_backlog.py --backlog-json backlog.json --process agile
    ```
+
+   (`--process` es obligatorio: `agile`, `scrum`, `basic` o `cmmi`.)
+
+   ⚠️ Si el equipo tiene **oculto el backlog de Épicas** (Team Settings → Backlogs), las
+   Épicas se crean igual pero no se ven en el tablero — avisale al usuario.
 
    Esto **no toca Azure DevOps** — solo calcula el plan. Mostrale al usuario un resumen (qué
    Épicas, cuántas Stories cada una, con qué puntos) y pedile confirmación explícita antes de
@@ -70,7 +70,8 @@ prerequisitos, no intentes emular la llamada con otra cosa.
    1. Llamá `wit_work_item_write` con el `epic_call` de esa fila (action=`create`,
       workItemType=`Epic`, `fields` tal cual vienen en el plan) — guardá el `id` que devuelve.
    2. Por cada Story de `stories`: llamá `wit_work_item_write` con su `create_call`
-      (action=`create`, workItemType=`User Story`) — guardá el `id`.
+      (action=`create`, con el `workItemType` y el campo de esfuerzo que trae el plan según
+      el proceso) — guardá el `id`.
    3. Llamá `wit_work_item_link_write` con action=`link` para conectar cada Story recién
       creada como hija de la Épica del paso 1.
 4. Reportá el resultado: IDs reales de cada Épica/Story creada, con link directo

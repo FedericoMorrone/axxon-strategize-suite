@@ -1,15 +1,8 @@
 ---
 name: kickoff-brief
-description: >
-  Genera el Kickoff Brief — documento de transición de Ventas a Operaciones en un proyecto
-  Dynamics 365 / Power Platform de Axxon Consulting, como HTML autocontenido con la marca
-  Axxon 2025. Traduce una propuesta técnico-comercial aprobada en: Objetivo, Alcance,
-  Estrategia de Implementación, Roles y responsabilidades, backlog inicial mapeado al Business
-  Process Catalog con peso en puntos, y sesiones de refinamiento previas a Sprint 0. Usar
-  cuando el usuario pida el kickoff brief, el documento de arranque de proyecto, o traducir
-  una propuesta aprobada en un brief para el equipo. No usar para RFP/licenciamiento (preventa,
-  fuera de este supraagente), análisis detallado de requerimientos (`sprint0-analyst`, Fase 1),
-  ni para crear work items en Azure DevOps (`backlog-seeder` — esta skill prepara contenido).
+description: >-
+  Genera el Kickoff Brief de Fase 0 (HTML Axxon) desde una propuesta aprobada: objetivo,
+  alcance, estrategia, roles, backlog inicial mapeado al BPC y plan de refinamiento.
 ---
 
 # Kickoff Brief — Fase 0 · Axxon Dataverse Agent

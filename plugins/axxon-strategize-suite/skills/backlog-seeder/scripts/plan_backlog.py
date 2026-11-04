@@ -10,7 +10,11 @@ llamar a `wit_work_item_write`. Quien ejecuta el plan (Claude, en la conversaci�
 llama a las tools MCP reales, no este script.
 
 Uso:
-    python plan_backlog.py --backlog-json backlog.json
+    python plan_backlog.py --backlog-json backlog.json --process agile
+
+`--process` (agile | scrum | basic | cmmi, o env ADO_PROCESS) es obligatorio: define el tipo
+de requerimiento (User Story / Product Backlog Item / Issue / Requirement) y el campo de
+esfuerzo (Story Points / Effort / Size) — ver process_map.py y el contrato ADO §9.
 
 `backlog.json`:
     [
@@ -30,6 +34,8 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+
+from process_map import add_process_argument, get_process
 
 MAX_STORIES_PER_EPIC = 3
 FIBONACCI_SCALE = [1, 2, 3, 5, 8, 13, 21, 34, 55]
@@ -142,8 +148,9 @@ def build_epic_call(proceso_bpc: str, enfoque: str, peso: int) -> dict:
     }
 
 
-def build_story_call(story: dict, total_peso: int, n_stories: int) -> dict:
-    """Payload exacto para wit_work_item_write, action=create, workItemType=User Story."""
+def build_story_call(story: dict, total_peso: int, n_stories: int, process: dict) -> dict:
+    """Payload exacto para wit_work_item_write, action=create, del tipo de requerimiento
+    del proceso (User Story / Product Backlog Item / Issue / Requirement)."""
     description = (
         f"Story candidata generada en Fase 0 a partir del enfoque '{story['enfoque_component']}'. "
         f"Peso repartido automáticamente entre {n_stories} candidata(s) de esta Épica "
@@ -156,16 +163,16 @@ def build_story_call(story: dict, total_peso: int, n_stories: int) -> dict:
     return {
         "tool": "wit_work_item_write",
         "action": "create",
-        "workItemType": "User Story",
+        "workItemType": process["requirement_type"],
         "fields": [
             {"name": "System.Title", "value": f"{story['title']} — candidata, a refinar en Fase 1"},
-            {"name": "Microsoft.VSTS.Scheduling.StoryPoints", "value": str(story["points"])},
+            {"name": process["effort_field"], "value": str(story["points"])},
             {"name": "System.Description", "value": description, "format": "Markdown"},
         ],
     }
 
 
-def build_plan(backlog: list[dict]) -> list[dict]:
+def build_plan(backlog: list[dict], process: dict) -> list[dict]:
     plan = []
     for row in backlog:
         proceso = row["proceso_bpc"]
@@ -180,7 +187,7 @@ def build_plan(backlog: list[dict]) -> list[dict]:
                 {
                     "title": s["title"],
                     "points": s["points"],
-                    "create_call": build_story_call(s, peso, len(candidates)),
+                    "create_call": build_story_call(s, peso, len(candidates), process),
                     # Se completa DESPUÉS de crear la Epic real — Claude lo linkea con
                     # wit_work_item_link_write(action=link) usando el ID recién creado.
                     "link_note": "Linkear a la Epic de esta fila con wit_work_item_link_write, action=link",
@@ -194,15 +201,23 @@ def build_plan(backlog: list[dict]) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--backlog-json", required=True, help="Path a un JSON con la lista de procesos BPC")
+    add_process_argument(parser)
     args = parser.parse_args()
+
+    if not args.process:
+        print("ERROR: falta --process (agile | scrum | basic | cmmi) o ADO_PROCESS. Se ve en "
+              "Azure DevOps → Project settings → Process. No se asume Agile.", file=sys.stderr)
+        return 1
+    process = get_process(args.process)
 
     with open(args.backlog_json, encoding="utf-8") as f:
         backlog = json.load(f)
 
-    plan = build_plan(backlog)
+    plan = build_plan(backlog, process)
 
     total_stories = sum(len(e["stories"]) for e in plan)
-    print(f"# Plan: {len(plan)} Épicas, {total_stories} Stories candidatas", file=sys.stderr)
+    print(f"# Plan ({args.process}): {len(plan)} Épicas, {total_stories} "
+          f"{process['requirement_type']} candidatas", file=sys.stderr)
     print(json.dumps(plan, indent=2, ensure_ascii=False))
     return 0
 
