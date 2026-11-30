@@ -2,7 +2,7 @@
 plan_backlog.py — Calcula el plan de Épicas + Stories candidatas a partir del backlog de
 Fase 0 (Kickoff Brief), y lo devuelve como JSON listo para que Claude ejecute llamando
 directo a las tools del servidor MCP oficial de Azure DevOps (microsoft/azure-devops-mcp) —
-ver ADR-001 de axxon-ado-connector.
+sin PAT ni HTTP directo (guía de instalación: references/ado-mcp-setup.md del plugin).
 
 Este script NO toca Azure DevOps — no hace ningún request de red. Solo calcula: qué Épicas,
 qué Stories candidatas (descomponiendo el campo Enfoque), y con qué fields exactos hay que
