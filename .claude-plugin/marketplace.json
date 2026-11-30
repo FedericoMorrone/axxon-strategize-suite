@@ -6,7 +6,7 @@
       "name": "axxon-strategize-suite",
       "description": "Fase 0 de Axxon Consulting: Kickoff Brief (handoff Ventas -> Operaciones) como HTML autocontenido con la marca Axxon 2025.",
       "source": "./plugins/axxon-strategize-suite",
-      "version": "0.6.0",
+      "version": "0.6.1",
       "author": { "name": "Axxon Consulting" }
     }
   ]

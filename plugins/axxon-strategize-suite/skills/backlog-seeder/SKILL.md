@@ -15,14 +15,14 @@ tabla en un PowerPoint.
 
 ---
 
-## Cómo se ejecuta (actualizado — ver ADR-001 de `axxon-ado-connector`)
+## Cómo se ejecuta (ADO solo por el servidor MCP oficial)
 
 Esta skill **ya no llama a un script que habla HTTP con Azure DevOps**. El script
 (`scripts/plan_backlog.py`) solo calcula el plan — qué Épicas, qué Stories, con qué campos
 exactos — y lo devuelve como JSON. **Vos ejecutás ese plan llamando directo a las tools del
 servidor MCP oficial de Azure DevOps** (`wit_work_item_write`, `wit_work_item_link_write`),
 que tiene que estar conectado en la sesión — ver
-`axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md` si no lo está.
+`../../references/ado-mcp-setup.md` si no lo está.
 
 **Antes de arrancar, confirmá que el servidor MCP de Azure DevOps está disponible** — si no
 aparece entre tus tools, decíselo al usuario explícitamente y remitilo al doc de

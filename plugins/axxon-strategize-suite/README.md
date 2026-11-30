@@ -33,14 +33,13 @@ misma marca Axxon 2025 (Bebas Neue + Segoe UI, `#000FC4`/`#002060`) que ya usan 
 10 slides, ~5.1MB) y `skills/kickoff-brief/references/template-slide-map.md` — quedan como
 referencia de diseño (paleta, tipografía), no se usan en la generación actual.
 
-## Dependencia externa — actualizado (ADR-001 de `axxon-ado-connector`)
+## Dependencia externa — servidor MCP oficial de Azure DevOps
 
 `backlog-seeder` **ya no vendoriza `ado_client.py`** — desde el pivot a usar el servidor MCP
 oficial de Azure DevOps (`microsoft/azure-devops-mcp`) como vía estándar, el script
 (`scripts/plan_backlog.py`) solo calcula el plan (JSON), sin tocar la red. Quien ejecuta el
 plan es Claude, llamando directo a las tools del servidor MCP conectado en la sesión — ver
-`axxon-dataverse-agent/docs/prerequisites-ado-mcp-server.md` para instalarlo, y el ADR-001 en
-`axxon-ado-connector` para el detalle completo de la decisión y el schema real verificado.
+`references/ado-mcp-setup.md` (incluido en el plugin) para instalarlo.
 
 ## Origen del contenido
 
