@@ -78,6 +78,55 @@ class Local(unittest.TestCase):
         self.assertFalse((self.dir / ".d365-backlog" / "backlog.json").exists())
 
 
+class ErroresClaros(unittest.TestCase):  # code-review PR 4631
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        (self.dir / "backlog.json").write_text(json.dumps(FILAS, ensure_ascii=False), encoding="utf-8")
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_backlog_existente_invalido_da_error_claro(self):
+        correr("--backlog-json", "backlog.json", "--local", cwd=self.dir)
+        ruta = self.dir / ".d365-backlog" / "backlog.json"
+        b = json.loads(ruta.read_text(encoding="utf-8")); b["historias"][0]["id"] = "US-1a"
+        ruta.write_text(json.dumps(b, ensure_ascii=False), encoding="utf-8")
+        r = correr("--backlog-json", "backlog.json", "--local", cwd=self.dir)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("ya es inválido", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+
+    def test_proceso_distinto_del_guardado_es_error(self):
+        correr("--backlog-json", "backlog.json", "--local", "--process", "agile", cwd=self.dir)
+        r = correr("--backlog-json", "backlog.json", "--local", "--process", "scrum", cwd=self.dir)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("'agile'", r.stderr)
+        self.assertEqual(bl.cargar(self.dir / ".d365-backlog" / "backlog.json")["proceso"], "agile")
+
+    def test_mismo_proceso_sin_distinguir_mayusculas(self):
+        correr("--backlog-json", "backlog.json", "--local", cwd=self.dir)
+        ruta = self.dir / ".d365-backlog" / "backlog.json"
+        b = json.loads(ruta.read_text(encoding="utf-8")); b["proceso"] = "Agile"
+        ruta.write_text(json.dumps(b, ensure_ascii=False), encoding="utf-8")
+        r = correr("--backlog-json", "backlog.json", "--local", "--process", "agile", cwd=self.dir)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
+    def test_fila_sin_proceso_bpc_en_los_dos_modos(self):
+        (self.dir / "mala.json").write_text(json.dumps([{"enfoque": "OOTB", "peso": 3}]), encoding="utf-8")
+        for args in (("--local",), ("--process", "agile")):
+            r = correr("--backlog-json", "mala.json", *args, cwd=self.dir)
+            self.assertEqual(r.returncode, 1)
+            self.assertIn("fila 1: falta proceso_bpc", r.stderr)
+            self.assertNotIn("Traceback", r.stderr)
+
+    def test_fuente_cuenta_pendientes_en_otra_ruta(self):
+        correr("--backlog-json", "backlog.json", "--local", "otra/backlog.json", cwd=self.dir)
+        r = correr("--fuente", "--mcp", "si", "--organizacion", "O", "--project", "P",
+                   "--backlog", "otra/backlog.json", cwd=self.dir)
+        self.assertEqual(json.loads(r.stdout)["pendientes_locales"], 5)
+
+
 class Fuente(unittest.TestCase):
     def test_reglas(self):
         with tempfile.TemporaryDirectory() as d:

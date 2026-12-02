@@ -127,5 +127,8 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
   - La vía ADO no cambia (mismo plan de llamadas MCP, `--process` obligatorio).
 - `SKILL.md`: la skill dice siempre en qué fuente trabaja; con ADO y backlog local pendiente,
   ofrece `backlog-publisher` y no escribe en ADO lo que está en local.
-- Tests en `tests/test_plan_backlog_local.py` (11), fuera del paquete del plugin.
+- Tests en `tests/test_plan_backlog_local.py` (16), fuera del paquete del plugin.
+- Correcciones de la revisión (PR 4631): las filas de entrada se validan (sin `proceso_bpc` da un
+  error claro, también en la vía ADO); un backlog local ya inválido se informa antes de numerar; un
+  `--process` distinto del guardado es error; `--fuente --backlog RUTA` cuenta pendientes en otra ruta.
 

@@ -256,6 +256,32 @@ def agregar_al_backlog_local(backlog: dict, filas: list[dict]) -> dict:
     return {"agregadas": agregadas, "ya_estaban": ya_estaban}
 
 
+def validar_filas(filas) -> list[str]:
+    """Errores de la tabla de entrada (Proceso BPC / Enfoque / Peso), antes de usarla."""
+    if not isinstance(filas, list):
+        return ["el JSON de entrada tiene que ser una lista de filas."]
+    errores = []
+    for n, row in enumerate(filas, 1):
+        if not isinstance(row, dict):
+            errores.append(f"fila {n}: tiene que ser un objeto.")
+            continue
+        if not isinstance(row.get("proceso_bpc"), str) or not row["proceso_bpc"].strip():
+            errores.append(f"fila {n}: falta proceso_bpc.")
+        peso = row.get("peso", 0)
+        if not isinstance(peso, (int, float)) or isinstance(peso, bool) or peso < 0:
+            errores.append(f"fila {n}: peso tiene que ser un número ≥ 0.")
+        if "enfoque" in row and not isinstance(row["enfoque"], str):
+            errores.append(f"fila {n}: enfoque tiene que ser texto.")
+    return errores
+
+
+def _error_lista(titulo: str, errores: list[str]) -> int:
+    print(f"ERROR: {titulo}", file=sys.stderr)
+    for e in errores:
+        print(f"  - {e}", file=sys.stderr)
+    return 1
+
+
 def pendientes(backlog: dict) -> list[str]:
     """Ids del backlog local que todavía no se publicaron (las candidatas reemplazadas no cuentan)."""
     return [i["id"] for i in backlog.get("epicas", []) + backlog.get("historias", [])
@@ -284,6 +310,8 @@ def main() -> int:
     parser.add_argument("--organizacion", help="Con --fuente: organización de ADO (si no, la de .d365-project.md)")
     parser.add_argument("--project", help="Con --fuente: Project de ADO (si no, el de .d365-project.md)")
     parser.add_argument("--proyecto-md", default=".d365-project.md", help="Ruta de .d365-project.md")
+    parser.add_argument("--backlog", default=str(bl.RUTA_POR_DEFECTO),
+                        help="Con --fuente: ruta del backlog local para contar pendientes")
     parser.add_argument("--nombre-proyecto", default="", help="Con --local: nombre del proyecto para un backlog nuevo")
     add_process_argument(parser)
     args = parser.parse_args()
@@ -295,7 +323,7 @@ def main() -> int:
         org_md, proy_md = bl.ado_desde_proyecto(args.proyecto_md)
         fuente, motivo = bl.fuente_backlog(args.organizacion or org_md, args.project or proy_md, args.mcp == "si")
         datos = {"fuente": fuente, "motivo": motivo}
-        ruta = Path(bl.RUTA_POR_DEFECTO)
+        ruta = Path(args.backlog)
         if fuente == "ado" and ruta.exists():
             try:
                 datos["pendientes_locales"] = len(pendientes(bl.cargar(ruta)))
@@ -321,6 +349,9 @@ def main() -> int:
         return 1
     with open(args.backlog_json, encoding="utf-8") as f:
         filas = json.load(f)
+    errores_filas = validar_filas(filas)
+    if errores_filas:
+        return _error_lista(f"'{args.backlog_json}' tiene filas inválidas:", errores_filas)
 
     if args.local:
         ruta = Path(args.local)
@@ -331,15 +362,22 @@ def main() -> int:
         except bl.ErrorBacklog as e:
             print(f"ERROR: {e}", file=sys.stderr)
             return 1
-        if args.process and not backlog.get("proceso"):
+        errores_previos = bl.validar(backlog)
+        if errores_previos:
+            return _error_lista(f"el backlog local '{ruta}' ya es inválido; corregilo antes de sumar Épicas:",
+                                errores_previos)
+        guardado = (backlog.get("proceso") or "").lower()
+        if args.process and guardado and guardado != args.process.lower():
+            print(f"ERROR: el backlog local está en proceso '{backlog['proceso']}' y se pidió "
+                  f"'{args.process}'. Si el proceso del proyecto cambió, se corrige en el backlog local "
+                  "antes de sumar Épicas.", file=sys.stderr)
+            return 1
+        if args.process and not guardado:
             backlog["proceso"] = args.process
         resultado = agregar_al_backlog_local(backlog, filas)
         errores = bl.guardar(backlog, ruta)
         if errores:
-            print("ERROR: el backlog local quedaría inválido; no se guardó:", file=sys.stderr)
-            for e in errores:
-                print(f"  - {e}", file=sys.stderr)
-            return 1
+            return _error_lista("el backlog local quedaría inválido; no se guardó:", errores)
         _salida({"fuente": "local", "backlog": str(ruta), "vista": str(bl.ruta_vista(ruta)), **resultado,
                  "epicas_total": len(backlog["epicas"]), "historias_total": len(backlog["historias"])})
         return 0
