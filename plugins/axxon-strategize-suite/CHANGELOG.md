@@ -99,3 +99,8 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
   `backlog-seeder`, `plan_backlog.py` y el README apuntan ahí; se quitaron las citas a
   "ADR-001 de `axxon-ado-connector`" (repo retirado).
 
+## v0.6.2 (2026-12-02)
+
+- `process_map.py`: fuente del tipo y del campo de esfuerzo por proceso verificada con la API de
+  procesos de Azure DevOps; Basic → Issue / Effort confirmado (AB#45560).
+
