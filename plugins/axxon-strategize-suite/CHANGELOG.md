@@ -116,3 +116,16 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
 - Nueva copia del contrato ADO en `references/ado-contract.md` (v1.1, con §10 «Backlog local»): la
   cita `backlog_local.py` y la necesita el seeder.
 
+## v0.6.5 (2026-12-02)
+
+- **`backlog-seeder` trabaja sin ADO (FEAT-001 T-2, AB#45995).** `plan_backlog.py` suma:
+  - `--fuente --mcp si|no`: decide la fuente del backlog (ADO solo si hay organización y Project y
+    el MCP responde) y, con ADO, informa cuántos ítems del backlog local faltan publicar.
+  - `--local`: guarda Épicas (con peso de Fase 0) y candidatas en `.d365-backlog/backlog.json`,
+    valida y regenera la vista. No duplica: una Épica con el mismo proceso BPC no se vuelve a agregar.
+  - `--pendientes`: lista lo que falta publicar.
+  - La vía ADO no cambia (mismo plan de llamadas MCP, `--process` obligatorio).
+- `SKILL.md`: la skill dice siempre en qué fuente trabaja; con ADO y backlog local pendiente,
+  ofrece `backlog-publisher` y no escribe en ADO lo que está en local.
+- Tests en `tests/test_plan_backlog_local.py` (11), fuera del paquete del plugin.
+
