@@ -41,6 +41,11 @@ oficial de Azure DevOps (`microsoft/azure-devops-mcp`) como vía estándar, el s
 plan es Claude, llamando directo a las tools del servidor MCP conectado en la sesión — ver
 `references/ado-mcp-setup.md` (incluido en el plugin) para instalarlo.
 
+Sin el ADO del proyecto (o con el MCP sin responder), `backlog-seeder` guarda las Épicas y
+candidatas en el **backlog local** del proyecto (`.d365-backlog/backlog.json` + la vista
+`backlog.md`, contrato ADO §10) y avisa en qué fuente trabajó. Ese backlog se publica después a ADO
+con `backlog-publisher` (axxon-sprint0-suite), sin duplicar.
+
 ## Origen del contenido
 
 Metodología definida en conversación con el arquitecto del proyecto — no viene de skills

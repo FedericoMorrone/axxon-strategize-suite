@@ -1,21 +1,61 @@
 ---
 name: backlog-seeder
 description: >-
-  Siembra en Azure DevOps las Épicas y requerimientos candidatos de Fase 0 a partir del
-  backlog del Kickoff Brief, vía el MCP oficial y con confirmación previa.
+  Siembra las Épicas y requerimientos candidatos de Fase 0 a partir del backlog del Kickoff
+  Brief: en Azure DevOps vía el MCP oficial, o en el backlog local si todavía no hay ADO.
 model: sonnet
 ---
 
 # Backlog Seeder — Fase 0 · Axxon Dataverse Agent
 
 Tomás el backlog inicial mapeado al BPC que ya generó `kickoff-brief` (tabla: Proceso BPC,
-Enfoque, Peso) y lo materializás en Azure DevOps como **Épicas + 2-3 User Stories candidatas
-por Épica** — para que el equipo llegue a Sprint 0 con un backlog real para refinar, no una
-tabla en un PowerPoint.
+Enfoque, Peso) y lo materializás como **Épicas + 2-3 User Stories candidatas por Épica** —
+para que el equipo llegue a Sprint 0 con un backlog real para refinar, no una tabla en un
+PowerPoint. Va a Azure DevOps si el ADO del proyecto está disponible; si no, al **backlog
+local** del proyecto (`.d365-backlog/`, contrato ADO §10), que se publica después.
 
 ---
 
-## Cómo se ejecuta (ADO solo por el servidor MCP oficial)
+## Antes de nada: la fuente del backlog
+
+La decide el script, no vos a ojo (regla del contrato ADO §10, `../../references/ado-contract.md`):
+
+```bash
+python scripts/plan_backlog.py --fuente --mcp si|no [--organizacion ORG --project PROY]
+```
+
+- `--mcp si` si las tools del servidor MCP de Azure DevOps están entre tus tools; si no, `no`.
+- Organización y Project: los que te dé el usuario; si no los da, el script los toma de
+  `## Azure DevOps` de `.d365-project.md` (en Fase 0 puede tener solo esas dos líneas).
+- Devuelve `{"fuente": "ado" | "local", "motivo": ...}`. **Decile siempre al usuario en qué
+  fuente vas a trabajar y por qué.** Si el MCP no responde y por eso quedás en local, decilo
+  así y registralo en el log de fase. Nunca cambies de fuente en silencio.
+- Con fuente `ado`, si además trae `pendientes_locales` > 0, hay un backlog local sin publicar:
+  **ofrecé `backlog-publisher`** (plugin axxon-sprint0-suite; si no está instalado, decí que
+  hay que instalarlo) antes de seguir, y **no escribas en ADO por tu cuenta lo que está en el
+  backlog local**.
+
+---
+
+## Fuente local: el backlog local
+
+Sin ADO, el plan se guarda en el backlog local en vez de ejecutarse:
+
+```bash
+python scripts/plan_backlog.py --backlog-json backlog.json --local --nombre-proyecto "{proyecto}" [--process agile]
+```
+
+- Agrega una Épica por proceso BPC (con su peso de Fase 0) y sus candidatas, valida con
+  `backlog_local.py` y regenera la vista `.d365-backlog/backlog.md`. `--process` es opcional
+  acá: si se sabe, queda guardado para cuando se publique.
+- **No duplica:** una Épica con el mismo proceso BPC que ya está en el backlog local no se
+  vuelve a agregar (la salida la lista en `ya_estaban`).
+- Mostrale al usuario el resumen (Épicas agregadas, candidatas, dónde quedó la vista). No hace
+  falta confirmación previa: no escribe en ningún sistema externo.
+- El backlog local no se edita a mano: los cambios se piden al agente. Se publica a ADO con
+  `backlog-publisher` cuando el ADO del proyecto esté disponible.
+
+## Fuente ADO: cómo se ejecuta (solo por el servidor MCP oficial)
 
 Esta skill **ya no llama a un script que habla HTTP con Azure DevOps**. El script
 (`scripts/plan_backlog.py`) solo calcula el plan — qué Épicas, qué Stories, con qué campos
@@ -24,9 +64,9 @@ servidor MCP oficial de Azure DevOps** (`wit_work_item_write`, `wit_work_item_li
 que tiene que estar conectado en la sesión — ver
 `../../references/ado-mcp-setup.md` si no lo está.
 
-**Antes de arrancar, confirmá que el servidor MCP de Azure DevOps está disponible** — si no
-aparece entre tus tools, decíselo al usuario explícitamente y remitilo al doc de
-prerequisitos, no intentes emular la llamada con otra cosa.
+Si el MCP no aparece entre tus tools, la fuente es local (ver arriba): decíselo al usuario y,
+si quiere trabajar contra ADO, remitilo al doc de prerequisitos. No intentes emular la llamada
+con otra cosa.
 
 ## Granularidad (sin cambios respecto a versiones anteriores)
 
@@ -43,10 +83,11 @@ prerequisitos, no intentes emular la llamada con otra cosa.
 ## Input requerido
 
 - La tabla de backlog del Kickoff Brief ya aprobado (Proceso BPC / Enfoque / Peso).
-- Organización y Project de Azure DevOps destino — confirmalos con el usuario, nunca asumas.
-- El servidor MCP de Azure DevOps conectado (ver arriba).
+- Con fuente ADO: organización y Project de Azure DevOps destino — confirmalos con el usuario,
+  nunca asumas — y el servidor MCP conectado.
+- Con fuente local: nada más; la organización y el Project hacen falta recién al publicar.
 
-## Flujo
+## Flujo con fuente ADO
 
 1. Confirmá con el usuario la organización/Project de Azure DevOps destino **y su process
    template** (Agile, Scrum, Basic o CMMI — ADO → Project settings → Process; contrato ADO
@@ -99,5 +140,9 @@ alcanza — hay que usar `create` dos veces (Épica y cada Story, con `fields[]`
 - No asignar Iteration Path — las iteraciones/sprints todavía no existen en este punto del
   proyecto. Los work items quedan en el backlog general, sin sprint asignado.
 - Si `kickoff-brief` todavía no generó la tabla de backlog, no la generes vos mismo.
-- Si el servidor MCP de Azure DevOps no está conectado en la sesión, decilo explícitamente y
-  remití al doc de prerequisitos — no hay fallback a HTTP directo, esa vía fue retirada.
+- Si el servidor MCP de Azure DevOps no está conectado en la sesión, trabajá sobre el backlog
+  local y decilo — no hay fallback a HTTP directo, esa vía fue retirada.
+- Nunca escribas en ADO lo que está en el backlog local: eso lo publica `backlog-publisher`,
+  con vista previa y sin duplicar.
+- Nunca edites `.d365-backlog/backlog.json` a mano ni la vista `.md`: todo pasa por
+  `plan_backlog.py` / `backlog_local.py`, que validan.

@@ -10,9 +10,16 @@ llamar a `wit_work_item_write`. Quien ejecuta el plan (Claude, en la conversaci�
 llama a las tools MCP reales, no este script.
 
 Uso:
+    python plan_backlog.py --fuente --mcp si|no [--organizacion ORG --project PROY]
+        decide la fuente del backlog (ADO o backlog local) con la regla de FEAT-001
     python plan_backlog.py --backlog-json backlog.json --process agile
+        fuente ADO: imprime el plan de llamadas MCP
+    python plan_backlog.py --backlog-json backlog.json --local [--process agile]
+        fuente local: guarda Épicas y candidatas en .d365-backlog/backlog.json (no duplica)
+    python plan_backlog.py --pendientes
+        cuántos ítems del backlog local faltan publicar (para ofrecer backlog-publisher)
 
-`--process` (agile | scrum | basic | cmmi, o env ADO_PROCESS) es obligatorio: define el tipo
+Con fuente ADO, `--process` (agile | scrum | basic | cmmi, o env ADO_PROCESS) es obligatorio: define el tipo
 de requerimiento (User Story / Product Backlog Item / Issue / Requirement) y el campo de
 esfuerzo (Story Points / Effort / Size) — ver process_map.py y el contrato ADO §9.
 
@@ -34,7 +41,9 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from pathlib import Path
 
+import backlog_local as bl
 from process_map import add_process_argument, get_process
 
 MAX_STORIES_PER_EPIC = 3
@@ -198,11 +207,180 @@ def build_plan(backlog: list[dict], process: dict) -> list[dict]:
     return plan
 
 
+# ---------------------------------------------------------------------------
+# Backlog local (FEAT-001, T-2): sin ADO, el plan se guarda en .d365-backlog/backlog.json
+# ---------------------------------------------------------------------------
+
+TITULO_CANDIDATA = "{titulo} — candidata, a refinar en Fase 1"
+
+
+def _siguiente_id(items: list[dict], prefijo: str) -> int:
+    nums = [int(i["id"].split("-")[1]) for i in items
+            if isinstance(i, dict) and str(i.get("id", "")).startswith(prefijo + "-")]
+    return max(nums, default=0) + 1
+
+
+def agregar_al_backlog_local(backlog: dict, filas: list[dict]) -> dict:
+    """Suma al backlog local una Épica por proceso BPC y sus candidatas. No duplica: una Épica
+    con el mismo título (el proceso BPC) ya presente no se vuelve a agregar, ni sus candidatas.
+    Devuelve {"agregadas": [ids de Épica], "ya_estaban": [títulos]}."""
+    titulos = {e.get("titulo") for e in backlog["epicas"]}
+    agregadas, ya_estaban = [], []
+    n_ep = _siguiente_id(backlog["epicas"], "EP")
+    n_us = _siguiente_id(backlog["historias"], "US")
+    for row in filas:
+        proceso = row["proceso_bpc"]
+        if proceso in titulos:
+            ya_estaban.append(proceso)
+            continue
+        enfoque = row.get("enfoque", "")
+        peso = row.get("peso", 0)
+        eid = f"EP-{n_ep:02d}"
+        n_ep += 1
+        backlog["epicas"].append({"id": eid, "titulo": proceso, "proceso_bpc": proceso,
+                                  "enfoque": enfoque, "peso_fase0": peso, "estado": "borrador"})
+        candidatas = derive_candidate_stories(proceso, enfoque, peso)
+        for c in candidatas:
+            componente = c["enfoque_component"]
+            backlog["historias"].append({
+                "id": f"US-{n_us:02d}", "epica": eid, "tipo": "candidata",
+                "titulo": TITULO_CANDIDATA.format(titulo=c["title"]),
+                "descripcion": (f"Candidata de Fase 0 a partir del enfoque «{componente}». "
+                                f"Peso repartido entre {len(candidatas)} candidata(s) de la Épica "
+                                f"(peso total: {peso}): referencia para ordenar, no una estimación. "
+                                "La confirma, divide o descarta sprint0-analyst en Fase 1."),
+                "esfuerzo": c["points"], "estado": "borrador"})
+            n_us += 1
+        titulos.add(proceso)
+        agregadas.append(eid)
+    return {"agregadas": agregadas, "ya_estaban": ya_estaban}
+
+
+def validar_filas(filas) -> list[str]:
+    """Errores de la tabla de entrada (Proceso BPC / Enfoque / Peso), antes de usarla."""
+    if not isinstance(filas, list):
+        return ["el JSON de entrada tiene que ser una lista de filas."]
+    errores = []
+    for n, row in enumerate(filas, 1):
+        if not isinstance(row, dict):
+            errores.append(f"fila {n}: tiene que ser un objeto.")
+            continue
+        if not isinstance(row.get("proceso_bpc"), str) or not row["proceso_bpc"].strip():
+            errores.append(f"fila {n}: falta proceso_bpc.")
+        peso = row.get("peso", 0)
+        if not isinstance(peso, (int, float)) or isinstance(peso, bool) or peso < 0:
+            errores.append(f"fila {n}: peso tiene que ser un número ≥ 0.")
+        if "enfoque" in row and not isinstance(row["enfoque"], str):
+            errores.append(f"fila {n}: enfoque tiene que ser texto.")
+    return errores
+
+
+def _error_lista(titulo: str, errores: list[str]) -> int:
+    print(f"ERROR: {titulo}", file=sys.stderr)
+    for e in errores:
+        print(f"  - {e}", file=sys.stderr)
+    return 1
+
+
+def pendientes(backlog: dict) -> list[str]:
+    """Ids del backlog local que todavía no se publicaron (las candidatas reemplazadas no cuentan)."""
+    return [i["id"] for i in backlog.get("epicas", []) + backlog.get("historias", [])
+            if i.get("estado", "borrador") == "borrador"]
+
+
+def _salida(datos: dict) -> None:
+    print(json.dumps(datos, indent=2, ensure_ascii=False))
+
+
 def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--backlog-json", required=True, help="Path a un JSON con la lista de procesos BPC")
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    modo = parser.add_mutually_exclusive_group()
+    modo.add_argument("--fuente", action="store_true", help="Decide la fuente del backlog (ADO o local)")
+    modo.add_argument("--local", nargs="?", const=str(bl.RUTA_POR_DEFECTO), metavar="RUTA",
+                      help="Guarda el plan en el backlog local (default: .d365-backlog/backlog.json)")
+    modo.add_argument("--pendientes", nargs="?", const=str(bl.RUTA_POR_DEFECTO), metavar="RUTA",
+                      help="Lista los ítems del backlog local sin publicar")
+    parser.add_argument("--backlog-json", help="Path a un JSON con la lista de procesos BPC")
+    parser.add_argument("--mcp", choices=("si", "no"), help="Con --fuente: ¿responde el MCP de Azure DevOps?")
+    parser.add_argument("--organizacion", help="Con --fuente: organización de ADO (si no, la de .d365-project.md)")
+    parser.add_argument("--project", help="Con --fuente: Project de ADO (si no, el de .d365-project.md)")
+    parser.add_argument("--proyecto-md", default=".d365-project.md", help="Ruta de .d365-project.md")
+    parser.add_argument("--backlog", default=str(bl.RUTA_POR_DEFECTO),
+                        help="Con --fuente: ruta del backlog local para contar pendientes")
+    parser.add_argument("--nombre-proyecto", default="", help="Con --local: nombre del proyecto para un backlog nuevo")
     add_process_argument(parser)
     args = parser.parse_args()
+
+    if args.fuente:
+        if not args.mcp:
+            print("ERROR: --fuente necesita --mcp si|no (¿responde el MCP de Azure DevOps?).", file=sys.stderr)
+            return 1
+        org_md, proy_md = bl.ado_desde_proyecto(args.proyecto_md)
+        fuente, motivo = bl.fuente_backlog(args.organizacion or org_md, args.project or proy_md, args.mcp == "si")
+        datos = {"fuente": fuente, "motivo": motivo}
+        ruta = Path(args.backlog)
+        if fuente == "ado" and ruta.exists():
+            try:
+                datos["pendientes_locales"] = len(pendientes(bl.cargar(ruta)))
+            except bl.ErrorBacklog as e:
+                datos["error_backlog_local"] = str(e)
+        _salida(datos)
+        return 0
+
+    if args.pendientes:
+        ruta = Path(args.pendientes)
+        if not ruta.exists():
+            _salida({"pendientes": []})
+            return 0
+        try:
+            _salida({"pendientes": pendientes(bl.cargar(ruta))})
+        except bl.ErrorBacklog as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        return 0
+
+    if not args.backlog_json:
+        print("ERROR: falta --backlog-json.", file=sys.stderr)
+        return 1
+    with open(args.backlog_json, encoding="utf-8") as f:
+        filas = json.load(f)
+    errores_filas = validar_filas(filas)
+    if errores_filas:
+        return _error_lista(f"'{args.backlog_json}' tiene filas inválidas:", errores_filas)
+
+    if args.local:
+        ruta = Path(args.local)
+        if args.process:
+            get_process(args.process)  # valida el nombre del proceso
+        try:
+            backlog = bl.cargar(ruta) if ruta.exists() else bl.vacio(args.nombre_proyecto, args.process)
+        except bl.ErrorBacklog as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+        errores_previos = bl.validar(backlog)
+        if errores_previos:
+            return _error_lista(f"el backlog local '{ruta}' ya es inválido; corregilo antes de sumar Épicas:",
+                                errores_previos)
+        guardado = (backlog.get("proceso") or "").lower()
+        if args.process and guardado and guardado != args.process.lower():
+            print(f"ERROR: el backlog local está en proceso '{backlog['proceso']}' y se pidió "
+                  f"'{args.process}'. Si el proceso del proyecto cambió, se corrige en el backlog local "
+                  "antes de sumar Épicas.", file=sys.stderr)
+            return 1
+        if args.process and not guardado:
+            backlog["proceso"] = args.process
+        resultado = agregar_al_backlog_local(backlog, filas)
+        errores = bl.guardar(backlog, ruta)
+        if errores:
+            return _error_lista("el backlog local quedaría inválido; no se guardó:", errores)
+        _salida({"fuente": "local", "backlog": str(ruta), "vista": str(bl.ruta_vista(ruta)), **resultado,
+                 "epicas_total": len(backlog["epicas"]), "historias_total": len(backlog["historias"])})
+        return 0
 
     if not args.process:
         print("ERROR: falta --process (agile | scrum | basic | cmmi) o ADO_PROCESS. Se ve en "
@@ -210,10 +388,7 @@ def main() -> int:
         return 1
     process = get_process(args.process)
 
-    with open(args.backlog_json, encoding="utf-8") as f:
-        backlog = json.load(f)
-
-    plan = build_plan(backlog, process)
+    plan = build_plan(filas, process)
 
     total_stories = sum(len(e["stories"]) for e in plan)
     print(f"# Plan ({args.process}): {len(plan)} Épicas, {total_stories} "
