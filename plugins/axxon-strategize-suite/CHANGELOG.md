@@ -113,4 +113,6 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
 
 - `backlog-seeder/scripts/backlog_local.py`: copia generada del módulo del backlog local (FEAT-001,
   AB#45961; lo usará T-2).
+- Nueva copia del contrato ADO en `references/ado-contract.md` (v1.1, con §10 «Backlog local»): la
+  cita `backlog_local.py` y la necesita el seeder.
 
