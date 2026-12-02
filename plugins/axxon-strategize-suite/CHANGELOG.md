@@ -104,3 +104,8 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
 - `process_map.py`: fuente del tipo y del campo de esfuerzo por proceso verificada con la API de
   procesos de Azure DevOps; Basic → Issue / Effort confirmado (AB#45560).
 
+## v0.6.3 (2026-12-02)
+
+- **Sello de versión en el Kickoff Brief (AB#45582).** El HTML termina con "Generado con
+  kickoff-brief · axxon-strategize-suite v{versión} · {fecha}", leído del `plugin.json`.
+
