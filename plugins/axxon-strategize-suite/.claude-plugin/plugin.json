@@ -1,7 +1,7 @@
 {
   "name": "axxon-strategize-suite",
   "displayName": "Axxon Strategize Suite",
-  "version": "0.6.3",
+  "version": "0.6.4",
   "description": "Skills de Fase 0 de Axxon Consulting: Kickoff Brief (documento de transicion Ventas->Operaciones, HTML autocontenido con marca Axxon 2025, incluye plan de refinamiento) y Backlog Seeder (crea Epicas + Stories candidatas en Azure DevOps a partir del backlog del Kickoff Brief, via el servidor MCP oficial).",
   "author": {
     "name": "Axxon Consulting"

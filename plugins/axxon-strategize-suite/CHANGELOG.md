@@ -109,3 +109,10 @@ Primera versión. Skill `kickoff-brief`, diseñada desde cero en conversación c
 - **Sello de versión en el Kickoff Brief (AB#45582).** El HTML termina con "Generado con
   kickoff-brief · axxon-strategize-suite v{versión} · {fecha}", leído del `plugin.json`.
 
+## v0.6.4 (2026-12-02)
+
+- `backlog-seeder/scripts/backlog_local.py`: copia generada del módulo del backlog local (FEAT-001,
+  AB#45961; lo usará T-2).
+- Nueva copia del contrato ADO en `references/ado-contract.md` (v1.1, con §10 «Backlog local»): la
+  cita `backlog_local.py` y la necesita el seeder.
+
